@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can DINO Name What It Sees?</title>
+<meta name="description" content="Zero-Shot Generalization to Unseen Target Domains — project page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f8fb; --surface:#ffffff; --ink:#1e2430; --soft:#6b7486; --rule:#e4e8ef;
+  --clip:#d6962a; --clip-soft:#f6e7cb; --nadi:#1e78a0; --nadi-soft:#d6e9f2;
+  --ok:#2e9664; --no:#c85050; --accent:#7a54b8;
+  --shadow:0 10px 30px rgba(30,40,60,.08); --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141b; --surface:#171e27; --ink:#e8edf4; --soft:#9aa6b8; --rule:#273241;
+    --clip-soft:#3a2f1c; --nadi-soft:#16303d; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --surface:#171e27; --ink:#e8edf4; --soft:#9aa6b8; --rule:#273241;
+  --clip-soft:#3a2f1c; --nadi-soft:#16303d; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--nadi)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+h2{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 8px;letter-spacing:-.02em}
+.lead{color:var(--soft);max-width:760px;margin:0 0 32px;font-size:1.05rem}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease}
+.reveal.on{opacity:1;transform:none}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:96px 0 72px;text-align:center}
+.hero:before{content:"";position:absolute;inset:-40% -20% auto -20%;height:140%;
+  background:radial-gradient(40% 50% at 25% 35%,rgba(214,150,42,.22),transparent 70%),
+             radial-gradient(45% 55% at 75% 30%,rgba(30,120,160,.25),transparent 70%),
+             radial-gradient(35% 40% at 50% 80%,rgba(122,84,184,.14),transparent 70%);
+  filter:blur(10px);animation:float 18s ease-in-out infinite alternate;z-index:0}
+@keyframes float{to{transform:translate3d(0,4%,0) scale(1.05)}}
+.hero>*{position:relative;z-index:1}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--surface);
+  box-shadow:var(--shadow);font-size:.85rem;font-weight:600;color:var(--soft)}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(46,150,100,.18)}
+.hero h1{font-size:clamp(2rem,5.4vw,3.6rem);line-height:1.08;margin:22px auto 10px;letter-spacing:-.035em;max-width:900px}
+.hero h1 span{background:linear-gradient(90deg,var(--clip),var(--nadi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{font-size:clamp(1.05rem,2.2vw,1.35rem);color:var(--soft);margin:0 0 26px;font-weight:500}
+.authors{max-width:860px;margin:0 auto;font-size:1rem}
+.authors span{white-space:nowrap;margin:0 8px;display:inline-block}
+.authors sup{color:var(--soft)}
+.affs{color:var(--soft);font-size:.86rem;margin:12px auto 30px;max-width:860px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;background:var(--ink);color:var(--bg);
+  font-weight:600;text-decoration:none;cursor:not-allowed;opacity:.92;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn small{font-weight:500;opacity:.7}
+.btn svg{width:18px;height:18px}
+
+/* cards */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+.props{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.prop{cursor:pointer;transition:transform .25s, box-shadow .25s, outline-color .25s;outline:2px solid transparent}
+.prop:hover,.prop.active{transform:translateY(-4px);outline-color:var(--nadi)}
+.prop .n{font-size:.78rem;font-weight:700;color:var(--nadi);letter-spacing:.08em;text-transform:uppercase}
+.prop h3{margin:6px 0 6px;font-size:1.1rem}
+.prop p{margin:0;color:var(--soft);font-size:.93rem}
+.cmp{margin-top:22px;overflow-x:auto}
+.cmp table{width:100%;border-collapse:collapse;font-size:.95rem}
+.cmp th,.cmp td{padding:12px 10px;text-align:center;border-bottom:1px solid var(--rule)}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp td.hl,.cmp th.hl{background:var(--nadi-soft);transition:background .25s}
+.cmp tr.ours td{font-weight:700;color:var(--nadi)}
+.mark{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:14px;font-weight:700}
+.mark.y{background:var(--ok);color:#fff}.mark.x{background:rgba(200,80,80,.14);color:var(--no)}
+
+/* similarity viewer */
+.sim{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:18px;align-items:start}
+.panel{position:relative}
+.panel .lbl{font-weight:700;margin:0 0 8px;font-size:.95rem}
+.panel .lbl.c{color:var(--clip)}.panel .lbl.d{color:var(--nadi)}
+.frame{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1;box-shadow:var(--shadow);background:#000}
+.frame img,.frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:auto}
+#simImg{cursor:crosshair}
+.cursor{position:absolute;width:12.5%;height:12.5%;margin:-6.25% 0 0 -6.25%;border:3px solid #ffd54a;border-radius:50%;
+  box-shadow:0 0 0 3px rgba(0,0,0,.25);pointer-events:none;transition:left .08s linear, top .08s linear}
+.thumbs{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.thumbs button{border:0;padding:0;border-radius:10px;overflow:hidden;width:64px;height:64px;cursor:pointer;opacity:.55;outline:3px solid transparent;transition:.25s;background:none}
+.thumbs button.on,.thumbs button:hover{opacity:1;outline-color:var(--nadi)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.cbar{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:.82rem;margin-top:12px}
+.cbar i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#000004,#3b0f70,#8c2981,#de4968,#fe9f6d,#fcfdbf)}
+.hint{color:var(--soft);font-size:.88rem;margin-top:10px}
+
+/* results */
+.tabs{display:inline-flex;background:var(--surface);border-radius:999px;padding:4px;box-shadow:var(--shadow);margin-bottom:22px;flex-wrap:wrap}
+.tabs button{border:0;background:none;color:var(--soft);font:inherit;font-weight:600;padding:9px 16px;border-radius:999px;cursor:pointer;transition:.25s}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-family:Inter,sans-serif;fill:var(--soft);font-size:12px}
+.chart .bar{transition:height .7s cubic-bezier(.2,.8,.2,1), y .7s cubic-bezier(.2,.8,.2,1), opacity .25s}
+.chart .bar:hover{opacity:.8}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 0;font-size:.88rem;color:var(--soft)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:10px;font-size:.85rem;
+  opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s;z-index:50;white-space:nowrap}
+#tip.on{opacity:1;transform:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:26px}
+.kpi .v{font-size:1.9rem;font-weight:800;letter-spacing:-.02em;color:var(--nadi)}
+.kpi .v small{font-size:1rem;color:var(--ok);margin-left:6px}
+.kpi .t{color:var(--soft);font-size:.88rem}
+select{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+
+/* mosaic */
+.mos{position:relative;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.mos img{width:100%;display:block}
+.mos canvas{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:fixed;z-index:60;pointer-events:none;width:190px;background:var(--surface);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.25);
+  padding:8px;opacity:0;transform:scale(.92);transition:opacity .15s,transform .15s}
+.zoom.on{opacity:1;transform:none}
+.zoom div.im{width:174px;height:174px;border-radius:9px;background-repeat:no-repeat}
+.zoom p{margin:8px 4px 2px;font-size:.84rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.chip{border:0;font:inherit;font-size:.86rem;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;color:#fff;opacity:.9;transition:.2s}
+.chip.off{opacity:.3}
+
+.soon{display:flex;gap:18px;align-items:center}
+.soonIcon{width:46px;height:46px;border-radius:50%;flex:none;background:conic-gradient(var(--nadi),var(--clip),var(--accent),var(--nadi));animation:spin 4s linear infinite;
+  -webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%)}
+@keyframes spin{to{transform:rotate(1turn)}}
+footer{padding:50px 0 60px;color:var(--soft);font-size:.88rem;text-align:center}
+pre{background:var(--surface);border-radius:14px;padding:18px;box-shadow:var(--shadow);overflow:auto;color:var(--soft)}
+@media(max-width:820px){.props,.kpis{grid-template-columns:1fr 1fr}.sim{grid-template-columns:1fr 1fr}.sim .panel:first-child{grid-column:1/-1}}
+@media(max-width:520px){.props,.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="zoom" id="zoom"><div class="im" id="zoomIm"></div><p id="zoomTxt"></p></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="badge"><i></i>Under review at IEEE Transactions on Geoscience and Remote Sensing</div>
+    <h1>Can <span>DINO</span> Name What It Sees?</h1>
+    <p class="sub">Zero-Shot Generalization to Unseen Target Domains</p>
+    <div class="authors">
+      <span>Mohamed L. Mekhalfi<sup>1</sup></span>
+      <span>Salah E. Khenfer<sup>2</sup></span>
+      <span>Mohamad M. Al Rahhal<sup>3</sup></span>
+      <span>Yakoub Bazi<sup>3</sup></span>
+      <span>Salwa Essa K. Alghamdi<sup>4</sup></span>
+      <span>Mansour Zuair<sup>3</sup></span>
+      <span>Mousa Jari<sup>3</sup></span>
+      <span>Mnahi Alqahtani<sup>3</sup></span>
+    </div>
+    <p class="affs"><sup>1</sup>Fondazione Bruno Kessler, Italy &nbsp;·&nbsp; <sup>2</sup>Tarim University, China &nbsp;·&nbsp;
+      <sup>3</sup>King Saud University, Saudi Arabia &nbsp;·&nbsp; <sup>4</sup>King Abdulaziz University, Saudi Arabia</p>
+    <div class="btns">
+      <a class="btn" data-tip="The paper will be available after review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Paper <small>coming soon</small></a>
+      <a class="btn" data-tip="The code will be released after review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg>Code <small>coming soon</small></a>
+    </div>
+  </div>
+</header>
+
+<section id="task">
+  <div class="wrap reveal">
+    <h2>The task</h2>
+    <p class="lead">A model must recognize the classes of a new remote sensing domain from their names alone. No image of that
+      domain is available beforehand, labeled or unlabeled, and each test image is classified on its own. Hover over a
+      property to see which methods meet it.</p>
+    <div class="props">
+      <div class="card prop" data-col="1"><div class="n">First</div><h3>Self-supervised vision model</h3><p>The method draws on a vision model trained on images alone, such as DINO.</p></div>
+      <div class="card prop" data-col="2"><div class="n">Second</div><h3>No target-domain images</h3><p>No image of the new domain is needed before testing, labeled or unlabeled.</p></div>
+      <div class="card prop" data-col="3"><div class="n">Third</div><h3>One test image at a time</h3><p>Each image is classified on its own, as in real deployment.</p></div>
+    </div>
+    <div class="card cmp">
+      <table id="cmp">
+        <thead><tr><th>Method</th><th data-col="1">Self-supervised<br>vision model</th><th data-col="2">No target-domain<br>images</th><th data-col="3">One test image<br>at a time</th></tr></thead>
+        <tbody>
+          <tr><td>NoLA <small style="color:var(--soft)">BMVC 2025</small></td><td data-col="1"><span class="mark y">✓</span></td><td data-col="2"><span class="mark x">✕</span></td><td data-col="3"><span class="mark y">✓</span></td></tr>
+          <tr><td>SOTA <small style="color:var(--soft)">CVPR 2026</small></td><td data-col="1"><span class="mark y">✓</span></td><td data-col="2"><span class="mark x">✕</span></td><td data-col="3"><span class="mark x">✕</span></td></tr>
+          <tr><td>RS-TransCLIP <small style="color:var(--soft)">ICASSP 2025</small></td><td data-col="1"><span class="mark x">✕</span></td><td data-col="2"><span class="mark x">✕</span></td><td data-col="3"><span class="mark x">✕</span></td></tr>
+          <tr class="ours"><td>NaDI (ours)</td><td data-col="1"><span class="mark y">✓</span></td><td data-col="2"><span class="mark y">✓</span></td><td data-col="3"><span class="mark y">✓</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="see" style="padding-top:20px">
+  <div class="wrap reveal">
+    <h2>What CLIP and DINO see</h2>
+    <p class="lead">Move the mouse over the image. Each map shows which parts of the scene look similar to the point under the
+      cursor, for a remote sensing CLIP model and for DINO (both frozen, same 16×16 grid). CLIP knows the class names, but
+      its patches are scattered; DINO follows the structure of the scene.</p>
+    <div class="sim">
+      <div class="panel"><p class="lbl">Image</p><div class="frame" id="simFrame"><img id="simImg" alt="scene"><div class="cursor" id="cur"></div></div>
+        <div class="thumbs" id="thumbs"></div></div>
+      <div class="panel"><p class="lbl c">CLIP</p><div class="frame"><canvas id="cClip" width="16" height="16"></canvas></div></div>
+      <div class="panel"><p class="lbl d">DINO</p><div class="frame"><canvas id="cDino" width="16" height="16"></canvas></div></div>
+    </div>
+    <div class="cbar">unlike the point<i></i>like the point</div>
+  </div>
+</section>
+
+<section id="results" style="padding-top:20px">
+  <div class="wrap reveal">
+    <h2>Results</h2>
+    <p class="lead">Fifteen remote sensing benchmarks, each treated as an unseen target domain, four CLIP models, and seven
+      compared methods run with exactly the same data.</p>
+    <div class="card soon"><div class="soonIcon"></div><div><b>Interactive results coming soon</b><br>
+      <span style="color:var(--soft)">The full results will appear here once the final experiments are complete.</span></div></div>
+  </div>
+</section>
+<!-- RESULTS_SECTION (enable after the final experiments): kpis + mean chart + per-domain chart, data in assets/results.json -->
+
+<section id="mosaic" style="padding-top:20px">
+  <div class="wrap reveal">
+    <h2>A map of the test images</h2>
+    <p class="lead">280 test images of RSSCN7, arranged so that images that are close for NaDI are close on the grid. Hover over
+      an image to enlarge it; click a class to highlight it.</p>
+    <div class="chips" id="chips"></div>
+    <div class="mos" id="mos"><img id="mosImg" src="assets/mosaic.jpg" alt="mosaic"><canvas id="mosCv"></canvas></div>
+  </div>
+</section>
+
+<section id="cite" style="padding-top:20px">
+  <div class="wrap reveal">
+    <h2>Citation</h2>
+    <pre>BibTeX coming soon.</pre>
+  </div>
+</section>
+<footer>© 2026 The authors · <a href="https://github.com/MohamedTEV">github.com/MohamedTEV</a></footer>
+
+<script>
+const C={clip:'#d6962a',nadi:'#1e78a0',base:'#aeb6c4',ok:'#2e9664',no:'#c85050'};
+const CLS=['#d6962a','#1e78a0','#2e9664','#a03c82','#c85050','#6c74c8','#5aaabe'];
+const tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.classList.add('on');moveTip(e)}
+function moveTip(e){tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-10)+'px';tip.style.top=(e.clientY+14)+'px'}
+function hideTip(){tip.classList.remove('on')}
+document.querySelectorAll('[data-tip]').forEach(el=>{el.addEventListener('mouseenter',e=>showTip(e,el.dataset.tip));el.addEventListener('mousemove',moveTip);el.addEventListener('mouseleave',hideTip)});
+// reveal
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+// task table highlight
+document.querySelectorAll('.prop').forEach(p=>{
+  const col=p.dataset.col;
+  const on=v=>{document.querySelectorAll('#cmp [data-col="'+col+'"]').forEach(c=>c.classList.toggle('hl',v));p.classList.toggle('active',v)};
+  p.addEventListener('mouseenter',()=>on(true));p.addEventListener('mouseleave',()=>on(false));
+});
+// magma colormap
+const MAG=[[0,0,4],[28,16,68],[79,18,123],[129,37,129],[181,54,122],[229,80,100],[251,135,97],[254,194,135],[252,253,191]];
+function mag(t){t=Math.max(0,Math.min(1,t))*(MAG.length-1);const i=Math.floor(t),f=t-i,a=MAG[i],b=MAG[Math.min(i+1,MAG.length-1)];return a.map((v,k)=>Math.round(v+(b[k]-v)*f))}
+// similarity viewer
+fetch('assets/similarity.json').then(r=>r.json()).then(S=>{
+  const dec=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+  S.forEach(s=>{s.C=dec(s.clip);s.D=dec(s.dino)});
+  const img=document.getElementById('simImg'),cur=document.getElementById('cur'),frame=document.getElementById('simFrame');
+  const cc=document.getElementById('cClip').getContext('2d'),cd=document.getElementById('cDino').getContext('2d');
+  let k=0,idle=true,t0=performance.now();
+  function draw(ctx,M,p){const im=ctx.createImageData(16,16);for(let i=0;i<256;i++){const [r,g,b]=mag(M[p*256+i]/255);im.data.set([r,g,b,255],i*4)}ctx.putImageData(im,0,0)}
+  function at(x,y){const c=Math.max(0,Math.min(15,Math.floor(x*16))),r=Math.max(0,Math.min(15,Math.floor(y*16)));
+    cur.style.left=((c+.5)/16*100)+'%';cur.style.top=((r+.5)/16*100)+'%';const p=r*16+c;draw(cc,S[k].C,p);draw(cd,S[k].D,p)}
+  function pick(i){k=i;img.src=S[i].img;document.querySelectorAll('#thumbs button').forEach((b,j)=>b.classList.toggle('on',j===i));at(.5,.5)}
+  const th=document.getElementById('thumbs');
+  S.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<img src="'+s.img+'" alt="'+s.name+'">';b.title=s.name;b.onclick=()=>pick(i);th.appendChild(b)});
+  frame.addEventListener('mousemove',e=>{idle=false;const r=frame.getBoundingClientRect();at((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});
+  frame.addEventListener('mouseleave',()=>{idle=true;t0=performance.now()});
+  (function loop(t){if(idle){const a=(t-t0)/2600;at(.5+.32*Math.cos(a),.5+.32*Math.sin(1.3*a))}requestAnimationFrame(loop)})(t0);
+  pick(0);
+});
+// results
+const SVGNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e}
+const SHOW_RESULTS=false; SHOW_RESULTS && fetch('assets/results.json').then(r=>r.json()).then(R=>{
+  const secs=Object.keys(R.main),labels={'A':'Single prompt','B':'Methods using the pool','C1':'CuPL descriptions','C2':'DCLIP descriptions'};
+  // KPIs
+  const A=R.main[secs[0]],zs=A[0].values,nd=A[1].values,k=document.getElementById('kpis');
+  R.clips.forEach((c,i)=>{const d=document.createElement('div');d.className='card kpi';
+    d.innerHTML='<div class="v">'+nd[i].toFixed(2)+'<small>+'+(nd[i]-zs[i]).toFixed(2)+'</small></div><div class="t">'+c+' · NaDI vs zero-shot CLIP</div>';k.appendChild(d)});
+  const tabs=document.getElementById('secTabs');
+  secs.forEach((s,i)=>{const b=document.createElement('button');b.textContent=labels[s.split('.')[0]]||s;b.onclick=()=>meanChart(i);tabs.appendChild(b)});
+  const svg=document.getElementById('meanChart'),leg=document.getElementById('meanLegend');
+  function color(m,j,n){if(m==='NaDI')return C.nadi;if(/Zero-shot|CuPL|DCLIP/.test(m))return C.clip;const g=[ '#c9cfd9','#aeb6c4','#939db0','#7c879c','#68748a'];return g[j%g.length]}
+  function meanChart(si){[...tabs.children].forEach((b,j)=>b.classList.toggle('on',j===si));
+    svg.innerHTML='';const rows=R.main[secs[si]],cats=[...R.clips,'Mean'],W=960,H=360,l=50,b=40,t=16,lo=40,hi=72;
+    const y=v=>t+(H-b-t)*(1-(v-lo)/(hi-lo));
+    for(let v=lo;v<=hi;v+=8){el('line',{x1:l,x2:W-10,y1:y(v),y2:y(v),stroke:'var(--rule)'},svg);el('text',{x:l-8,y:y(v)+4,'text-anchor':'end'},svg).textContent=v}
+    const gw=(W-l-10)/cats.length,bw=Math.min(28,(gw-20)/rows.length);
+    cats.forEach((c,ci)=>{const x0=l+ci*gw+(gw-bw*rows.length)/2;el('text',{x:l+ci*gw+gw/2,y:H-14,'text-anchor':'middle','font-weight':600},svg).textContent=c;
+      rows.forEach((r,ri)=>{const v=r.values[ci],h=y(lo)-y(v);
+        const rect=el('rect',{class:'bar',x:x0+ri*bw+2,y:y(lo),width:bw-4,height:0,rx:4,fill:color(r.method,ri)},svg);
+        requestAnimationFrame(()=>{rect.setAttribute('y',y(v));rect.setAttribute('height',h)});
+        rect.addEventListener('mouseenter',e=>showTip(e,'<b>'+r.method+'</b> · '+c+'<br>'+v.toFixed(2)+'%'));rect.addEventListener('mousemove',moveTip);rect.addEventListener('mouseleave',hideTip)})});
+    leg.innerHTML=rows.map((r,ri)=>'<span><b style="background:'+color(r.method,ri)+'"></b>'+r.method+'</span>').join('')}
+  meanChart(0);
+  // per dataset
+  const sel=document.getElementById('clipSel'),ds=document.getElementById('dsChart');
+  R.clips.forEach(c=>{const o=document.createElement('option');o.textContent=c;sel.appendChild(o)});
+  function dsChart(){const rows=R.per_dataset[sel.value],z=rows.find(r=>r.method==='Zero-shot CLIP').values,n=rows.find(r=>r.method==='NaDI').values;
+    ds.innerHTML='';const W=960,rh=31,l=150,mid=520,sc=14;
+    el('line',{x1:mid,x2:mid,y1:6,y2:R.datasets.length*rh+6,stroke:'var(--rule)'},ds);
+    R.datasets.forEach((d,i)=>{const g=n[i]-z[i],yy=10+i*rh;el('text',{x:l-10,y:yy+15,'text-anchor':'end','font-weight':500},ds).textContent=d;
+      const w=Math.abs(g)*sc,rect=el('rect',{class:'bar',x:g>=0?mid:mid-w,y:yy+3,width:w,height:rh-10,rx:5,fill:g>=0?C.nadi:C.no},ds);
+      el('text',{x:g>=0?mid+w+8:mid-w-8,y:yy+16,'text-anchor':g>=0?'start':'end','font-weight':700,fill:g>=0?C.nadi:C.no},ds).textContent=(g>=0?'+':'')+g.toFixed(2);
+      rect.addEventListener('mouseenter',e=>showTip(e,'<b>'+d+'</b><br>Zero-shot CLIP '+z[i].toFixed(2)+'% → NaDI '+n[i].toFixed(2)+'%'));rect.addEventListener('mousemove',moveTip);rect.addEventListener('mouseleave',hideTip)});
+    ds.setAttribute('viewBox','0 0 960 '+(R.datasets.length*rh+20))}
+  sel.onchange=dsChart;dsChart();
+});
+// mosaic
+fetch('assets/mosaic.json').then(r=>r.json()).then(M=>{
+  const cv=document.getElementById('mosCv'),img=document.getElementById('mosImg'),box=document.getElementById('mos'),zoom=document.getElementById('zoom'),zi=document.getElementById('zoomIm'),zt=document.getElementById('zoomTxt');
+  let active=new Set(M.names.map((_,i)=>i)),hover=-1;
+  const chips=document.getElementById('chips');
+  M.names.forEach((n,i)=>{const b=document.createElement('button');b.className='chip';b.style.background=CLS[i];b.textContent=n;
+    b.onclick=()=>{if(active.size===M.names.length){active=new Set([i])}else if(active.has(i)&&active.size===1){active=new Set(M.names.map((_,j)=>j))}else{active.has(i)?active.delete(i):active.add(i)}
+      [...chips.children].forEach((c,j)=>c.classList.toggle('off',!active.has(j)));draw()};chips.appendChild(b)});
+  function draw(){const r=box.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio;const x=cv.getContext('2d');x.scale(devicePixelRatio,devicePixelRatio);
+    const cw=r.width/M.gw,ch=r.height/M.gh;
+    M.cells.forEach((c,i)=>{if(!c)return;const gx=i%M.gw,gy=Math.floor(i/M.gw);
+      if(!active.has(c.t)){x.fillStyle='rgba(247,248,251,.78)';x.fillRect(gx*cw,gy*ch,cw,ch)}
+      x.strokeStyle=CLS[c.t];x.lineWidth=i===hover?3.5:2;x.strokeRect(gx*cw+1,gy*ch+1,cw-2,ch-2)})}
+  img.complete?draw():img.onload=draw;addEventListener('resize',draw);
+  box.addEventListener('mousemove',e=>{const r=box.getBoundingClientRect(),gx=Math.floor((e.clientX-r.left)/r.width*M.gw),gy=Math.floor((e.clientY-r.top)/r.height*M.gh),i=gy*M.gw+gx,c=M.cells[i];
+    if(i!==hover){hover=i;draw()} if(!c)return;
+    zi.style.backgroundImage='url(assets/mosaic.jpg)';zi.style.backgroundSize=(M.gw*174)+'px '+(M.gh*174)+'px';zi.style.backgroundPosition=(-gx*174)+'px '+(-gy*174)+'px';
+    const ok=c.p===c.t;zt.innerHTML='True class: <b style="color:'+CLS[c.t]+'">'+M.names[c.t]+'</b><br>NaDI says: <b style="color:'+(ok?C.ok:C.no)+'">'+M.names[c.p]+'</b>';
+    zoom.classList.add('on');zoom.style.left=Math.min(e.clientX+18,innerWidth-205)+'px';zoom.style.top=Math.min(e.clientY+18,innerHeight-250)+'px'});
+  box.addEventListener('mouseleave',()=>{zoom.classList.remove('on');hover=-1;draw()});
+});
+</script>
+</body>
+</html>
