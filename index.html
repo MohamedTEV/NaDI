@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Can DINO Name What It Sees?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Zero-Shot Generalization to Unseen Target Domains — project page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,12 +30,12 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:var(--nadi)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
 section{padding:72px 0}
 h2{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 8px;letter-spacing:-.02em}
 .lead{color:var(--soft);max-width:760px;margin:0 0 32px;font-size:1.05rem}
-.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease}
-.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){.reveal.on{animation:rise .8s ease both}}
+@keyframes rise{from{transform:translateY(14px)}to{transform:none}}
 
 /* hero */
 .hero{position:relative;overflow:hidden;padding:96px 0 72px;text-align:center}
