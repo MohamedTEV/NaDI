@@ -225,11 +225,17 @@ pre{background:var(--surface);border-radius:14px;padding:18px;box-shadow:var(--s
     <h2>Results</h2>
     <p class="lead">Fifteen remote sensing benchmarks, each treated as an unseen target domain, four CLIP models, and seven
       compared methods run with exactly the same data.</p>
-    <div class="card soon"><div class="soonIcon"></div><div><b>Interactive results coming soon</b><br>
-      <span style="color:var(--soft)">The full results will appear here once the final experiments are complete.</span></div></div>
+    <div class="kpis" id="kpis"></div>
+    <h3>Mean accuracy over the fifteen target domains</h3>
+    <p style="color:var(--soft)">Top-1 accuracy (%) for each CLIP model. Pick a group of methods; hover over a bar for its value.</p>
+    <div class="tabs" id="secTabs"></div>
+    <div class="card"><svg class="chart" id="meanChart" viewBox="0 0 960 360"></svg><div class="legend" id="meanLegend"></div></div>
+    <h3 style="margin-top:34px">Gain on each target domain</h3>
+    <p style="color:var(--soft)">NaDI minus zero-shot CLIP, in points, with a single prompt per class.
+      <select id="clipSel" aria-label="CLIP model"></select></p>
+    <div class="card"><svg class="chart" id="dsChart" viewBox="0 0 960 480"></svg></div>
   </div>
 </section>
-<!-- RESULTS_SECTION (enable after the final experiments): kpis + mean chart + per-domain chart, data in assets/results.json -->
 
 <section id="mosaic" style="padding-top:20px">
   <div class="wrap reveal">
@@ -296,7 +302,7 @@ fetch('assets/similarity.json').then(r=>r.json()).then(S=>{
 // results
 const SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e}
-const SHOW_RESULTS=false; SHOW_RESULTS && fetch('assets/results.json').then(r=>r.json()).then(R=>{
+const SHOW_RESULTS=true; SHOW_RESULTS && fetch('assets/results.json').then(r=>r.json()).then(R=>{
   const secs=Object.keys(R.main),labels={'A':'Single prompt','B':'Methods using the pool','C1':'CuPL descriptions','C2':'DCLIP descriptions'};
   // KPIs
   const A=R.main[secs[0]],zs=A[0].values,nd=A[1].values,k=document.getElementById('kpis');
@@ -320,7 +326,7 @@ const SHOW_RESULTS=false; SHOW_RESULTS && fetch('assets/results.json').then(r=>r
   meanChart(0);
   // per dataset
   const sel=document.getElementById('clipSel'),ds=document.getElementById('dsChart');
-  R.clips.forEach(c=>{const o=document.createElement('option');o.textContent=c;sel.appendChild(o)});
+  Object.keys(R.per_dataset).forEach(c=>{const o=document.createElement('option');o.textContent=c;sel.appendChild(o)});
   function dsChart(){const rows=R.per_dataset[sel.value],z=rows.find(r=>r.method==='Zero-shot CLIP').values,n=rows.find(r=>r.method==='NaDI').values;
     ds.innerHTML='';const W=960,rh=31,l=150,mid=520,sc=14;
     el('line',{x1:mid,x2:mid,y1:6,y2:R.datasets.length*rh+6,stroke:'var(--rule)'},ds);
