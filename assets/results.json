@@ -45,7 +45,7 @@
     ]
    }
   ],
-  "B. Single prompt, methods using the pool": [
+  "B. Single prompt, compared methods": [
    {
     "method": "SuS-X",
     "values": [

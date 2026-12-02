@@ -303,7 +303,7 @@ fetch('assets/similarity.json').then(r=>r.json()).then(S=>{
 const SVGNS='http://www.w3.org/2000/svg';
 function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e}
 const SHOW_RESULTS=true; SHOW_RESULTS && fetch('assets/results.json').then(r=>r.json()).then(R=>{
-  const secs=Object.keys(R.main),labels={'A':'Single prompt','B':'Methods using the pool','C1':'CuPL descriptions','C2':'DCLIP descriptions'};
+  const secs=Object.keys(R.main),labels={'A':'Single prompt','B':'Compared methods','C1':'CuPL descriptions','C2':'DCLIP descriptions'};
   // KPIs
   const A=R.main[secs[0]],zs=A[0].values,nd=A[1].values,k=document.getElementById('kpis');
   R.clips.forEach((c,i)=>{const d=document.createElement('div');d.className='card kpi';
